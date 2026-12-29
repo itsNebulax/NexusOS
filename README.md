@@ -53,3 +53,8 @@ Nothing starts at sign-in and no Windows security setting is changed.
 `powershell -File install.ps1 -Package` needs the portable Rainmeter in `rainmeter\`, which is not in this
 repository. It refuses to build if the zip would contain a user folder path, a computer name or an e-mail address.
 Rainmeter is GPL v2: publish `rainmeter-5.0.3.5430-source.zip` with every release. Licenses: `third-party/NOTICES.txt`.
+
+## License
+
+MIT for NexusOS's own code: [LICENSE](LICENSE). `desktop/glazewm.yaml` is GPL v3 (from GlazeWM) and Rainmeter is
+GPL v2: `third-party/NOTICES.txt`.
