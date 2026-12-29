@@ -1,0 +1,8 @@
+rainmeter/
+*.zip
+settings.json
+backups/
+widgets/
+screenshots/
+*.log
+*.txt.bak

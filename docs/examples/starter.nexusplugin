@@ -1,0 +1,29 @@
+{
+  "nexusPlugin": 1,
+  "name": "Starter pack",
+  "version": "1.0",
+  "description": "A week number widget, a greeting and an amber theme.",
+  "widgets": [
+    {
+      "nexusWidget": 1,
+      "name": "Week number",
+      "type": "clock",
+      "format": "week"
+    },
+    {
+      "nexusWidget": 1,
+      "name": "Greeting",
+      "type": "text",
+      "text": "Have a good day"
+    }
+  ],
+  "theme": {
+    "nexusTheme": 1,
+    "accent": "250,200,80",
+    "background": "18,16,12",
+    "text": "246,240,228",
+    "opacity": 230,
+    "font": "Segoe UI",
+    "gap": 10
+  }
+}

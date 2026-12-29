@@ -1,0 +1,10 @@
+Third-party software used by NexusOS
+
+Rainmeter 5.0.3.5430 - GPL version 2 (Rainmeter-LICENSE.txt). Unmodified binaries are included in the package.
+  Source for this exact version: rainmeter-5.0.3.5430-source.zip, distributed next to the package. Share both files together.
+  Its own third-party licenses: rainmeter-notices\
+  https://github.com/rainmeter/rainmeter/tree/v5.0.3.5430
+
+GlazeWM - GPL version 3 (GlazeWM-LICENSE.md). Not included; installed from winget.
+  desktop\glazewm.yaml is a modified copy of GlazeWM's sample configuration and stays under GPL version 3.
+  https://github.com/glzr-io/glazewm

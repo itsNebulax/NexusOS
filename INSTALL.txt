@@ -1,0 +1,8 @@
+NexusOS install
+
+1. Before extracting: right-click the zip, Properties, tick Unblock. Windows refuses the unsigned script otherwise.
+2. Extract, then run "Install NexusOS.cmd". It installs GlazeWM (signed, via winget) if missing.
+3. Start menu: NexusOS / Stop NexusOS / Uninstall NexusOS. Emergency exit: Ctrl+Alt+Shift+Q.
+Nothing starts at sign-in.
+
+Includes Rainmeter (GPL v2). Licenses and source: third-party\NOTICES.txt
