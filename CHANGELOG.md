@@ -1,5 +1,51 @@
 # Changelog
 
+## v0.9 Alpha (2026-12-29), towards 1.0 as a daily desktop
+
+It stays 0.9 until restart, sleep and two screens have been tested.
+
+Fixed
+- A Rainmeter of your own is no longer taken over or closed; NexusOS asks you to close it first.
+- Stop, upgrade and uninstall leave your own GlazeWM and Zebar running.
+- Exit with the Hub open no longer brings NexusOS back.
+- Your wallpaper is restored when its path has non-English characters.
+- Title bars are only given back when borderless mode was on.
+- Running the installer from the installed folder no longer stops NexusOS and then fails.
+- Every installed app has its real icon in search and on pins, and open windows use their own icon in the dock.
+- Clicking a minimized app's dock icon now brings it back.
+
+New
+- The top bar and dock hide while the focused window covers the whole screen (fullscreen or maximized).
+- The desktop wallpaper follows the theme's colors while NexusOS runs; your own picture returns on exit. A wallpaper
+  you choose for a workspace still wins.
+- If the NexusOS process dies, the bar starts it again; it was back in 34 seconds, with the desktop repaired first.
+- Show taskbar (quick panel): reaches the tray icons while NexusOS runs, and hides it again.
+- New windows split the longer side of the focused one (off switch in the Hub, Desktop page).
+- "Always float" in a dock icon's right-click menu, for apps that should never be tiled.
+- Saver: auto (no launcher fade on battery or when the processor is busy), on (also hides the
+  desktop widgets) or off. NexusOS only changes itself; Windows' power settings are left alone. Its effect on
+  battery life has not been measured.
+- Gaming mode button, battery level and the latest three notifications in the quick panel. Reading them costs
+  about 5 MB, kept after the panel is first opened.
+- Memory is noted in the log every 10 minutes, and the log of the previous run is kept.
+
+Changed
+- The bar and dock talk to the window manager over its local connection instead of starting a program each time.
+- The Hub's Performance page shows its first figures in 2.5 s (was about 10 s).
+- A hidden Windows taskbar is hidden again when Explorer builds a new one, and after sleep.
+- The key for workspace 9, which does not exist, is no longer registered.
+- startup.ps1 starts balanced mode (it is still not installed).
+
+Measured on the Latitude 7280: idle 106 MB private bytes (target 100) and 0.56 % CPU over 120 s; about 118 MB after
+the quick panel has been opened. Search: median 99 and 148 ms over two rounds of ten, slowest 216 (target 150; v0.8 had
+a median of 82 in one comparison). Bar on screen 8.5 s after start (12.9 s for v0.8 in the same run). Hub pages
+8 to 309 ms; the Hub itself opens in 1.2 s the first time (target 1 s). Ten Hub openings: 133 to 139 MB.
+
+Not built: new window or workspace animations, and customizing the top bar beyond workspace names and icons.
+
+Not tested: restart, sleep and wake, a real Explorer restart (only its "new taskbar" message), a real window-manager
+crash, two screens (the Titan Army monitor was not connected).
+
 ## v0.8 Alpha (2026-12-29)
 
 Memory

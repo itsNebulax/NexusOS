@@ -39,17 +39,39 @@ function Save-Pins($pins) {
     $s = Get-NexusSettings; $s.pins = @($pins); Save-NexusSettings $s
     Update-Settings; Update-Bar
 }
+# A minimized window has to be brought back first: focusing it alone does nothing.
+function Show-Window($id) {
+    if ($id -notmatch '^[0-9a-f-]{36}$') { return }
+    $window = (Invoke-Wm 'query windows').windows | Where-Object id -eq $id
+    if ($window.state.type -eq 'minimized') { $null = Invoke-Wm "command --id $id toggle-minimized" }
+    $null = Invoke-Wm "command focus --container-id $id"
+}
 function Show-DockMenu($id) {
     if ($id -notmatch '^[0-9a-f-]{36}$') { return }
     $run = { param($line) Start-Process $cli -ArgumentList $line -WindowStyle Hidden }
-    $entries = @(@('Switch to', @($run, "command focus --container-id $id")), @('Minimize', @($run, "command --id $id set-minimized")))
-    $window = (& $cli query windows | ConvertFrom-Json).data.windows | Where-Object id -eq $id
+    $entries = @(@('Switch to', @({ param($w) Show-Window $w }, $id)), @('Minimize', @($run, "command --id $id set-minimized")))
+    $window = (Invoke-Wm 'query windows').windows | Where-Object id -eq $id
     $app = if ($window) { Find-App $window.processName }
     if ($app -and @($script:settings.pins | Where-Object { $_.id -eq $app.id }).Count -eq 0 -and @($script:settings.pins).Count -lt 8) {
         $entries += , @('Pin to dock', @({ param($a) Save-Pins (@($script:settings.pins) + @([pscustomobject]@{ id = $a.id; name = $a.name })) }, $app))
     }
+    # Store apps share one host process, so a rule for it would float them all.
+    if ($window -and $window.processName -ne 'ApplicationFrameHost') {
+        $floating = @($script:settings.float) -contains $window.processName
+        $entries += , @($(if ($floating) { 'Tile this app' } else { 'Always float' }), @({ param($w) Set-AppFloat $w.processName $w.id }, $window))
+    }
     $entries += , @('Close window', @($run, "command --id $id close"))
     Show-Menu $entries
+}
+# Kept in the settings and written into the window manager's rules; the window in question changes at once.
+function Set-AppFloat($process, $id) {
+    $s = Get-NexusSettings
+    $floating = @($s.float) -contains $process
+    $s.float = @(if ($floating) { @($s.float) | Where-Object { $_ -ne $process } } else { @($s.float) + $process })
+    Save-NexusSettings $s
+    $script:settings = Get-NexusSettings
+    Update-Wm
+    $null = Invoke-Wm "command --id $id $(if ($floating) { 'set-tiling' } else { 'set-floating --centered' })"
 }
 function Move-Pin($move) {
     $pins = @($script:settings.pins); $from, $to = $move

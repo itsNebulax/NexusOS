@@ -1,14 +1,33 @@
 # NexusOS
 
-A desktop layer on top of Windows 11: tiling windows and workspaces (GlazeWM), a bar, dock and widgets (Rainmeter),
-and a search launcher, settings hub and quick settings panel written in PowerShell. Explorer stays; the taskbar is
-hidden while NexusOS runs and restored on exit.
+A Linux-style desktop on top of Windows 11: tiling windows, workspaces, a top bar, a floating dock, widgets and a
+search launcher. It uses [GlazeWM](https://github.com/glzr-io/glazewm) for tiling,
+[Rainmeter](https://www.rainmeter.net) for the bar, dock and widgets, and PowerShell for everything else. Explorer
+stays; the taskbar is hidden while NexusOS runs and restored on exit.
 
 ![NexusOS desktop](docs/screenshot.png)
 
-**Alpha.** Restart, window-manager crash, a second PC and two screens are not tested yet: `docs/TESTING.md`.
+**Alpha.** Restart, sleep and wake, window-manager crash, a second PC and two screens are not tested yet:
+[docs/TESTING.md](docs/TESTING.md).
+
+## What it can do
+
+- **Tiling windows** that split the longer side of the focused window, with layouts (columns, rows, main, grid) and
+  four workspaces. Apps you choose can always float.
+- **Top bar**: workspaces, CPU, memory, battery, clock, quick settings, Hub and exit. One per screen.
+- **Dock**: pinned apps and open windows with their real icons; minimize, restore, pin and close from it.
+- **Search (Alt+D)**: apps, files (Windows Search), Windows settings, tiling layouts, clipboard history.
+- **Quick settings**: notifications, battery, gaming mode, show taskbar.
+- **Widgets**: clock, system monitor, volume and more. Drag them where you like.
+- **Themes**: eight built in, your own colors, automatic light and dark. The wallpaper follows the theme's colors.
+- **Hub**: themes, widgets, plugins, shortcuts, performance, backup and restore.
+- **Stays out of the way**: bar and dock hide in fullscreen and maximized apps; saver mode on battery.
+- **Recovers**: if NexusOS stops or crashes, your taskbar, wallpaper and title bars come back.
+- **Private**: clipboard history is off by default, kept in memory only and expires.
 
 ## Install
+
+You need Windows 11.
 
 1. Download `NexusOS-<version>.zip` from the release page.
 2. Right-click the zip, Properties, tick **Unblock**. Windows refuses the unsigned script otherwise.
@@ -19,8 +38,7 @@ Nothing starts at sign-in and no Windows security setting is changed.
 
 ## Use
 
-- Alt+D: apps, files (Windows Search) and Windows settings. Type "layout" to tile, "clip" for clipboard history,
-  "quick" for quick settings.
+- Alt+D: search. Type "layout" to tile, "clip" for clipboard history, "quick" for quick settings.
 - Alt+1 to Alt+4: workspaces. Alt+Shift+G: gaming mode.
 - Bar buttons: quick settings, Hub (themes, widgets, plugins, shortcuts, backup and restore), exit.
 - Emergency exit: Ctrl+Alt+Shift+Q.
@@ -28,7 +46,7 @@ Nothing starts at sign-in and no Windows security setting is changed.
 
 ## Numbers (Intel i5-6200U, 8 GB)
 
-104 MB private bytes idle, all NexusOS processes together. Search opens in about 80 to 150 ms.
+106 MB private bytes and 0.56 % CPU idle, all NexusOS processes together. Search typically opens in 100 to 150 ms.
 
 ## Building the package
 

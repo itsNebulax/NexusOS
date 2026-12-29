@@ -123,6 +123,8 @@ $xaml = @'
           <ListBox Name="pinList" MaxHeight="190"/>
           <WrapPanel><Button Name="pinUp" Content="Move up"/><Button Name="pinDown" Content="Move down"/><Button Name="pinRemove" Content="Unpin"/></WrapPanel>
           <WrapPanel Margin="0,6,0,0"><ComboBox Name="pinApp" Width="260" DisplayMemberPath="name" Margin="0,4,8,0"/><Button Name="pinAdd" Content="Pin app"/></WrapPanel>
+          <TextBlock Text="Tiling" Tag="label"/>
+          <CheckBox Name="autoTile" Content="New windows split the longer side" Foreground="#ECEAF4"/>
           <TextBlock Text="Automatic theme" Tag="label"/>
           <CheckBox Name="autoOn" Content="Follow the Windows light or dark setting" Foreground="#ECEAF4" Margin="0,0,0,6"/>
           <WrapPanel><TextBlock Text="Light" VerticalAlignment="Center" Margin="0,0,6,0"/><ComboBox Name="lightTheme" Width="150" Margin="0,0,16,0"/><TextBlock Text="Dark" VerticalAlignment="Center" Margin="0,0,6,0"/><ComboBox Name="darkTheme" Width="150"/></WrapPanel>
@@ -165,7 +167,7 @@ $window.Resources.MergedDictionaries.Add([Windows.Markup.XamlReader]::Parse([IO.
 $res = $window.Resources.MergedDictionaries[0]
 $ui = @{}
 'tabs', 'presets', 'sv', 'svHue', 'svDot', 'hue', 'hueDot', 'swatch', 'hex', 'live', 'undo', 'redo', 'bright', 'net', 'pages', 'opacity', 'gap', 'font', 'apply', 'export', 'import', 'gallery', 'useTheme', 'addTheme', 'dropTheme', 'desk', 'palette', 'name', 'body', 'format', 'target', 'remove', 'importWidget',
-'plugins', 'addPlugin', 'togglePlugin', 'dropPlugin', 'keys', 'saveKeys', 'cancelKey', 'perfTab', 'total', 'graphs', 'perf', 'min', 'close', 'toast', 'toastText', 'spaces', 'pinList', 'pinUp', 'pinDown', 'pinRemove', 'pinApp', 'pinAdd', 'autoOn', 'lightTheme', 'darkTheme', 'clipOn', 'saveDesktop', 'notes', 'openCenter', 'size', 'clipTime', 'clipClear', 'backupSave', 'backupLoad', 'version' | ForEach-Object { $ui[$_] = $window.FindName($_) }
+'plugins', 'addPlugin', 'togglePlugin', 'dropPlugin', 'keys', 'saveKeys', 'cancelKey', 'perfTab', 'total', 'graphs', 'perf', 'min', 'close', 'toast', 'toastText', 'spaces', 'pinList', 'pinUp', 'pinDown', 'pinRemove', 'pinApp', 'pinAdd', 'autoOn', 'lightTheme', 'darkTheme', 'clipOn', 'saveDesktop', 'notes', 'openCenter', 'size', 'clipTime', 'autoTile', 'clipClear', 'backupSave', 'backupLoad', 'version' | ForEach-Object { $ui[$_] = $window.FindName($_) }
 $window.SetResourceReference([Windows.Controls.Control]::BackgroundProperty, 'Bg')
 $ui.tabs.Style = $res['Nav']
 foreach ($item in $ui.tabs.Items) { $item.Style = $res['NavItem'] }

@@ -5,9 +5,9 @@ $ErrorActionPreference = 'Stop'
 # Only these ship. Personal data (app and file lists, widgets, wallpaper records, Rainmeter.ini) never does.
 $ship = @(
     'install.ps1', 'Install NexusOS.cmd', 'Start balanced.cmd', 'Stop desktop.cmd', 'VERSION', 'docs\SDK.md', 'docs\TESTING.md', 'INSTALL.txt', 'CHANGELOG.md', 'docs\examples', 'themes\Ember.nexustheme', 'themes\Graphite.nexustheme', 'themes\Ice.nexustheme', 'themes\Mint.nexustheme', 'themes\Paper.nexustheme', 'themes\Rose.nexustheme', 'themes\Terminal.nexustheme', 'themes\Violet.nexustheme', 'third-party\NOTICES.txt', 'third-party\Rainmeter-LICENSE.txt', 'third-party\GlazeWM-LICENSE.md', 'third-party\rainmeter-notices'
-    'desktop\apply.ps1', 'desktop\balanced.ps1', 'desktop\core.ps1', 'desktop\emergency-shortcut.ps1', 'desktop\glazewm.yaml', 'desktop\guard.ps1', 'desktop\hub.ps1', 'desktop\hub-widgets.ps1', 'desktop\hub-keys.ps1', 'desktop\hub-perf.ps1', 'desktop\hub-color.ps1', 'desktop\hub-quick.ps1', 'desktop\search.ps1', 'desktop\dock-menu.ps1', 'desktop\settings.ps1', 'desktop\theme.ps1', 'desktop\extras.ps1', 'desktop\hub-desktop.ps1', 'desktop\ui.xaml', 'desktop\backup.ps1', 'desktop\quick.ps1', 'desktop\wizard.ps1'
+    'desktop\apply.ps1', 'desktop\balanced.ps1', 'desktop\core.ps1', 'desktop\emergency-shortcut.ps1', 'desktop\glazewm.yaml', 'desktop\guard.ps1', 'desktop\hub.ps1', 'desktop\hub-widgets.ps1', 'desktop\hub-keys.ps1', 'desktop\hub-perf.ps1', 'desktop\hub-color.ps1', 'desktop\hub-quick.ps1', 'desktop\search.ps1', 'desktop\dock-menu.ps1', 'desktop\settings.ps1', 'desktop\theme.ps1', 'desktop\extras.ps1', 'desktop\hub-desktop.ps1', 'desktop\ui.xaml', 'desktop\backup.ps1', 'desktop\quick.ps1', 'desktop\wizard.ps1', 'desktop\ipc.ps1', 'desktop\profile.ps1', 'desktop\notify.ps1'
     'desktop\icons.ps1', 'desktop\launcher.ps1', 'desktop\make-config.ps1', 'desktop\recover.ps1', 'desktop\skins.ps1', 'desktop\stop.ps1', 'desktop\taskbar.ps1', 'desktop\widgets.ps1', 'desktop\test.ps1'
-    'rainmeter\Rainmeter.exe', 'rainmeter\Rainmeter.dll', 'rainmeter\Rainmeter.exe.config', 'rainmeter\Languages'
+    'wallpapers\violet.png', 'rainmeter\Rainmeter.exe', 'rainmeter\Rainmeter.dll', 'rainmeter\Rainmeter.exe.config', 'rainmeter\Languages'
 )
 function Copy-Shipped($to) {
     foreach ($item in $ship) {
@@ -72,6 +72,7 @@ if ($Uninstall) {
 }
 
 $Target = [IO.Path]::GetFullPath($Target)
+if ($Target.TrimEnd('\') -eq $PSScriptRoot.TrimEnd('\')) { throw 'This is the installed copy. Run the installer from the unzipped download.' }
 if ((Test-Path $Target) -and (Get-ChildItem $Target -Force) -and -not (Test-Path (Join-Path $Target 'installed.txt'))) { throw "$Target exists and is not a NexusOS install." }
 if (-not $SkipDeps -and -not (Test-Path 'C:\Program Files\glzr.io\GlazeWM\glazewm.exe')) {
     'Installing GlazeWM (signed, from winget)...'
@@ -93,12 +94,15 @@ if (-not $NoShortcuts) {
     $null = New-Item -ItemType Directory -Force $menu
     $shell = New-Object -ComObject WScript.Shell
     $run = '-NoProfile -ExecutionPolicy RemoteSigned '
+    # Straight to the 32-bit PowerShell NexusOS runs in, which saves starting a second one.
+    $host32 = "$env:windir\SysWOW64\WindowsPowerShell\v1.0\powershell.exe"
+    if (-not (Test-Path $host32)) { $host32 = 'powershell.exe' }
     foreach ($s in @(
             @('NexusOS', "$run-WindowStyle Hidden -File ""$Target\desktop\guard.ps1"" -Balanced"),
             @('Stop NexusOS', "$run-WindowStyle Hidden -File ""$Target\desktop\stop.ps1"""),
             @('Uninstall NexusOS', "$run-NoExit -File ""$Target\install.ps1"" -Uninstall"))) {
         $link = $shell.CreateShortcut((Join-Path $menu "$($s[0]).lnk"))
-        $link.TargetPath = 'powershell.exe'; $link.Arguments = $s[1]; $link.WorkingDirectory = $env:USERPROFILE; $link.Save()
+        $link.TargetPath = $(if ($s[0] -eq 'NexusOS') { $host32 } else { 'powershell.exe' }); $link.Arguments = $s[1]; $link.WorkingDirectory = $env:USERPROFILE; $link.Save()
     }
     & (Join-Path $Target 'desktop\emergency-shortcut.ps1') | Out-Null
 }

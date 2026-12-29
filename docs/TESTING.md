@@ -2,6 +2,9 @@
 
 Not run yet. Note the result next to each.
 
+0. **Sleep and wake.** Close the lid with NexusOS running, wait a minute, open it. Expected: bar, dock and widgets in
+   place, no taskbar.
+
 1. **Restart.** With NexusOS running, restart Windows from the Start menu. Expected: the taskbar and your wallpaper are
    normal after sign-in, and NexusOS does not start by itself. Start it again: widgets are where you left them.
 2. **Power cut.** Same, but hold the power button until the PC is off (save your work first). Expected: the next start

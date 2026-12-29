@@ -198,7 +198,18 @@ Y=15
 ToolTipText=Exit NexusOS
 LeftMouseUpAction=[!WriteKeyValue Variables Signal stop "#@#signal.inc"]
 "@
-Save "$skins\Bar\Bar.ini" ($bar -join "`r`n`r`n")
+# If NexusOS stops telling the bar it is alive (it crashed), the bar starts it again, and starting repairs the
+# desktop first. Counted in updates of 2 s: about 40 s. Only the first screen's bar does this.
+$host32 = "$env:windir\SysWOW64\WindowsPowerShell\v1.0\powershell.exe"
+if (-not (Test-Path $host32)) { $host32 = 'powershell.exe' }
+$beat = @"
+[Beat]
+Measure=Calc
+Formula=Beat+1
+IfCondition=Beat > 20
+IfTrueAction=["conhost.exe" --headless $host32 -NoProfile -ExecutionPolicy RemoteSigned -File $(Join-Path $here 'guard.ps1') -Balanced]
+"@
+Save "$skins\Bar\Bar.ini" ((@($bar) + $beat) -join "`r`n`r`n")
 Add-Type -AssemblyName System.Windows.Forms
 $extra = @([Windows.Forms.Screen]::AllScreens | Where-Object { -not $_.Primary })
 for ($m = 0; $m -lt $extra.Count; $m++) {
@@ -235,7 +246,6 @@ for ($i = 0; $i -lt $pins.Count; $i++) {
 }
 foreach ($n in 1..9) {
     $x = $base + ($n - 1) * 44
-    $dock += Run "Focus$n" '#Cli#' "command focus --container-id #Id$n#"
     $dock += "DynamicVariables=1"
     $dock += Run "Close$n" '#Cli#' "command --id #Id$n# close"
     $dock += @"
@@ -247,7 +257,7 @@ X=$x
 Y=6
 Hidden=1
 DynamicVariables=1
-LeftMouseUpAction=[!CommandMeasure Focus$n Run]
+LeftMouseUpAction=[!WriteKeyValue Variables Signal "open #Id$n#" "#@#signal.inc"]
 RightMouseUpAction=[!WriteKeyValue Variables Signal "dock #Id$n#" "#@#signal.inc"]
 ToolTipText=#Tip$n#
 MouseOverAction=[!CommandMeasure Grow$n "Stop 2"][!CommandMeasure Grow$n "Execute 1"]

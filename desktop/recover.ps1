@@ -21,7 +21,9 @@ $fix = [Nexus.Win+EnumProc] {
     }
     $true
 }
-$null = [Nexus.Win]::EnumWindows($fix, [IntPtr]::Zero)
+# Only when borderless was on; otherwise thin-bordered windows would gain a title bar they never had.
+$hid = 'glazewm.yaml', 'glazewm.lite.yaml' | Where-Object { $p = Join-Path $PSScriptRoot $_; (Test-Path $p) -and [IO.File]::ReadAllText($p) -match 'hide_title_bar:\s*enabled: true' }
+if ($hid) { $null = [Nexus.Win]::EnumWindows($fix, [IntPtr]::Zero) }
 "title bars restored: $count"
 
 if (-not $TitlesOnly) { & (Join-Path $PSScriptRoot 'taskbar.ps1') -Show }

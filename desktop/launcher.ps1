@@ -23,6 +23,8 @@ Read-Index
 # Timing only, never what you type. Started fresh each session.
 $log = Join-Path $PSScriptRoot 'launcher.log'
 function Write-Trace($text) { if ($Resident) { Add-Content $log ('{0:HH:mm:ss.fff} {1}' -f (Get-Date), $text) } }
+# The one before is kept, so what happened before a restart or crash can still be read.
+if ($Resident -and (Test-Path $log)) { Move-Item -LiteralPath $log (Join-Path $PSScriptRoot 'launcher.prev.log') -Force }
 if ($Resident) { Set-Content $log ('{0:HH:mm:ss.fff} loading' -f (Get-Date)) }
 $hubPath = Join-Path $PSScriptRoot 'hub.ps1'
 $theme = Get-Content (Join-Path $PSScriptRoot '..\rainmeter\Skins\NexusOS\@Resources\theme.inc') -ErrorAction SilentlyContinue
@@ -145,7 +147,7 @@ function Search {
 }
 # Fades and settles in. The window is already up and typable while this runs.
 function Start-Fade {
-    if (-not [Windows.SystemParameters]::ClientAreaAnimation) { return }
+    if ($script:saver -or -not [Windows.SystemParameters]::ClientAreaAnimation) { return }
     $time = New-Object Windows.Duration ([TimeSpan]::FromMilliseconds(110))
     $move = New-Object Windows.Media.TranslateTransform
     $panel.RenderTransform = $move

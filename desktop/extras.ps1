@@ -3,20 +3,33 @@
 Add-Type -Name Desk -Namespace Nexus -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SystemParametersInfo(uint a, uint p, string v, uint f); [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SystemParametersInfo")] public static extern bool GetWallpaper(uint a, uint n, System.Text.StringBuilder v, uint f); [DllImport("user32.dll")] public static extern bool AddClipboardFormatListener(System.IntPtr h);'
 $script:settings = Get-NexusSettings
 
-# ---- wallpaper per workspace. Set without saving it, so a restart brings back the user's own picture.
+# ---- wallpaper: the workspace's own picture if one is chosen, else the NexusOS one in the theme's colors. Set without saving it, so a restart brings back the user's own picture.
 $original = Join-Path $PSScriptRoot 'original-wallpaper.txt'
 $script:wallpaper = $null
+$script:themePicture = ''
+$script:themeStamp = $null
+# Looked at again only when the colors have been written since.
+function Get-ThemeWallpaper {
+    $stamp = [IO.File]::GetLastWriteTimeUtc($themeFile)
+    if ($stamp -ne $script:themeStamp) {
+        $script:themeStamp = $stamp
+        try {
+            $t = Get-Theme
+            $script:themePicture = New-ThemeWallpaper $t.accent $t.background (Join-Path $root 'wallpapers\violet.png') (Join-Path $root 'wallpapers\themed')
+        } catch { Write-Trace "wallpaper: $($_.Exception.Message)" }
+    }
+    $script:themePicture
+}
 function Set-WorkspaceWallpaper($name) {
     $wanted = [string]$script:settings.workspaces.$name.wallpaper
     if ($wanted -and -not (Test-Path -LiteralPath $wanted)) { $wanted = '' }
-    if (-not $wanted) {
-        try { $wanted = [IO.File]::ReadAllText($original).Trim() } catch { return }
-        if (-not $wanted) { return }
-    } elseif (-not (Test-Path $original)) {
+    if (-not $wanted) { $wanted = [string](Get-ThemeWallpaper) }
+    if (-not $wanted) { return }
+    if (-not (Test-Path $original)) {
         # recover.ps1 puts this back on exit, power button, and after a crash.
         $now = New-Object Text.StringBuilder 520
         $null = [Nexus.Desk]::GetWallpaper(0x73, 520, $now, 0)
-        Set-Content $original $now.ToString()
+        [IO.File]::WriteAllText($original, $now.ToString())
     }
     if ($wanted -ceq $script:wallpaper) { return }
     $script:wallpaper = $wanted
@@ -125,6 +138,6 @@ function Update-Settings {
         & (Join-Path $PSScriptRoot 'skins.ps1')
         Update-Skin
     }
-    Set-WorkspaceWallpaper (& $cli query workspaces | ConvertFrom-Json).data.workspaces.Where({ $_.hasFocus })[0].name
+    Set-WorkspaceWallpaper (Invoke-Wm 'query workspaces').workspaces.Where({ $_.hasFocus })[0].name
     Update-AutoTheme
 }

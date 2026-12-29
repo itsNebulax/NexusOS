@@ -120,6 +120,24 @@ Check 'hostile backup refused' (Throws { Restore-NexusBackup "$root\b.nexusbacku
 Check 'and nothing written' ((Get-NexusSettings).workspaces.'1'.name -eq 'Mine')
 Remove-Item $root -Recurse -Force
 
+# Saver and load decisions, and the new settings.
+foreach ($name in 'Update-Load', 'Test-Saver') { $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $real 'profile.ps1'), [ref]$null, [ref]$null); . ([scriptblock]::Create($ast.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }, $false).Extent.Text)) }
+$script:hot = 0; $script:busyPc = $false
+Update-Load 95; Update-Load 95; Check 'two high readings are not busy' (-not $script:busyPc)
+Update-Load 95; Check 'three are' $script:busyPc
+Update-Load 70; Check 'stays busy until well below' $script:busyPc
+Update-Load 40; Check 'calm again' (-not $script:busyPc)
+Check 'saver modes' ((Test-Saver 'auto' $true $false) -and (Test-Saver 'auto' $false $true) -and -not (Test-Saver 'auto' $false $false) -and -not (Test-Saver 'off' $true $true) -and (Test-Saver 'on' $false $false))
+$odd = Test-NexusSettings ('{"float":["notepad","a''] x","notepad"],"saver":"turbo"}' | ConvertFrom-Json)
+Check 'float list and saver checked' (@($odd.float).Count -eq 1 -and $odd.saver -eq 'auto' -and $odd.autoTile)
+
+# A window covers the screen only when it reaches all four edges.
+$ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $real 'balanced.ps1'), [ref]$null, [ref]$null)
+. ([scriptblock]::Create($ast.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Test-Covers' }, $false).Extent.Text))
+$screen = @{ X = 0; Y = 0; Right = 1366; Bottom = 768 }
+Check 'fullscreen covers' ((Test-Covers @{ L = 0; T = 0; R = 1366; B = 768 } $screen) -and (Test-Covers @{ L = -8; T = -8; R = 1374; B = 776 } $screen))
+Check 'tiled window does not' (-not (Test-Covers @{ L = 8; T = 44; R = 1358; B = 700 } $screen))
+
 # Clipboard entries expire and can be cleared.
 $clips = New-Object Collections.Generic.List[object]; $list = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $real 'extras.ps1'), [ref]$null, [ref]$null)

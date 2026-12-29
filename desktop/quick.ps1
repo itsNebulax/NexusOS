@@ -1,4 +1,5 @@
 # Quick settings panel, dot-sourced by balanced.ps1. Built when opened and thrown away when closed.
+. (Join-Path $PSScriptRoot 'notify.ps1')
 $script:panel = $null
 $script:panelClosed = [DateTime]::MinValue
 
@@ -41,6 +42,32 @@ namespace Nexus {
 '@
 }
 
+# The latest three, fetched after the panel is up so it never waits for them.
+$script:noteRead = $null
+$noteTimer = New-Object Windows.Threading.DispatcherTimer
+$noteTimer.Interval = [TimeSpan]::FromMilliseconds(100)
+$noteTimer.Add_Tick({
+    $job = $script:noteRead
+    if (-not $job.run.IsCompleted -and $job.tries++ -lt 60) { return }
+    $noteTimer.Stop(); $script:noteRead = $null
+    $lines = @()
+    try {
+        if (-not $job.run.IsCompleted) { throw 'no answer' }
+        $lines = @($job.shell.EndInvoke($job.run) | Select-Object -First 3 | ForEach-Object { (@($_.app, $_.title) | Where-Object { $_ }) -join ': ' })
+        if (-not $lines) { $lines = @('None') }
+    } catch { $lines = @('Not available') }
+    $job.shell.Runspace.Dispose(); $job.shell.Dispose()
+    if (-not $script:panel) { return }
+    $script:quick.latest.Children.Clear()
+    foreach ($line in $lines) { $null = $script:quick.latest.Children.Add((New-Object Windows.Controls.TextBlock -Property @{ Text = $line; TextTrimming = 'CharacterEllipsis'; FontSize = 12 })) }
+})
+function Start-NoteRead {
+    if ($script:noteRead) { return }
+    $shell = [powershell]::Create().AddScript($notifyCode.ToString())
+    $script:noteRead = @{ shell = $shell; run = $shell.BeginInvoke(); tries = 0 }
+    $noteTimer.Start()
+}
+
 function Show-QuickPanel {
     # The bar button also closes it.
     if ($script:panel) { $script:panel.Close(); return }
@@ -60,6 +87,10 @@ function Show-QuickPanel {
       <WrapPanel Name="pages"/>
       <TextBlock Text="Theme" Margin="0,10,0,0" Opacity="0.65"/>
       <WrapPanel Name="themes"/>
+      <TextBlock Text="Latest notifications" Margin="0,10,0,0" Opacity="0.65"/>
+      <StackPanel Name="latest"><TextBlock Text="Reading..." Opacity="0.65"/></StackPanel>
+      <TextBlock Name="powerLabel" Margin="0,10,0,0" Opacity="0.65"/>
+      <WrapPanel><Button Name="saver"/><Button Name="gaming" Content="Gaming mode"/><Button Name="taskbar"/></WrapPanel>
       <TextBlock Name="clipLabel" Margin="0,10,0,0" Opacity="0.65"/>
       <WrapPanel><Button Name="forget" Content="Clear clipboard history"/><Button Name="hubButton" Content="Open Hub"/></WrapPanel>
     </StackPanel>
@@ -68,7 +99,7 @@ function Show-QuickPanel {
 '@)
     $panel.Resources.MergedDictionaries.Add([Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ui.xaml'))))
     $p = @{}
-    foreach ($n in 'volumeLabel', 'mute', 'volume', 'screen', 'bright', 'net', 'pages', 'themes', 'clipLabel', 'forget', 'hubButton') { $p[$n] = $panel.FindName($n) }
+    foreach ($n in 'volumeLabel', 'mute', 'volume', 'screen', 'bright', 'net', 'pages', 'themes', 'clipLabel', 'forget', 'hubButton', 'powerLabel', 'saver', 'gaming', 'taskbar', 'latest') { $p[$n] = $panel.FindName($n) }
     $script:quick = $p
 
     try {
@@ -95,6 +126,28 @@ function Show-QuickPanel {
         })
         $null = $p.themes.Children.Add($button)
     }
+    $power = [Windows.Forms.SystemInformation]::PowerStatus
+    $p.powerLabel.Text = 'Battery {0:P0}, {1}' -f $power.BatteryLifePercent, $(if ($power.PowerLineStatus -eq 'Offline') { 'not charging' } else { 'plugged in' })
+    $p.saver.Content = "Saver: $($script:settings.saver)"
+    $p.saver.ToolTip = 'Auto: no animations on battery or when the PC is busy. On: also hides the desktop widgets.'
+    $p.saver.Add_Click({
+        $s = Get-NexusSettings
+        $s.saver = @{ auto = 'on'; on = 'off'; off = 'auto' }[$s.saver]
+        Save-NexusSettings $s; $script:settings = Get-NexusSettings
+        $script:quick.saver.Content = "Saver: $($s.saver)"; $script:powerDue = $true
+    })
+    $p.gaming.ToolTip = 'Pauses NexusOS and shows the taskbar. Alt+Shift+G brings it back.'
+    $p.gaming.Add_Click({ if ($script:panel) { $script:panel.Close() }; $null = Invoke-Wm 'command wm-toggle-pause' })
+    # Tray icons (Wi-Fi, battery, running apps) live in the Windows taskbar, which NexusOS hides.
+    $p.taskbar.Content = if ($script:taskbarShown) { 'Hide taskbar' } else { 'Show taskbar' }
+    $p.taskbar.Add_Click({
+        # Closed first: showing the taskbar takes the focus, which would close the panel half way through this.
+        if ($script:panel) { $script:panel.Close() }
+        $script:taskbarShown = -not $script:taskbarShown
+        # The dock would sit on top of the tray icons.
+        Send-Bang $(if ($script:taskbarShown) { '[!Hide NexusOS\Dock]' } else { '[!Show NexusOS\Dock]' })
+        $null = if ($script:taskbarShown) { & (Join-Path $PSScriptRoot 'taskbar.ps1') -Show } else { & (Join-Path $PSScriptRoot 'taskbar.ps1') }
+    })
     Remove-OldClips
     $p.clipLabel.Text = if ($script:settings.clipboard) { "Clipboard history: $($clips.Count) kept" } else { 'Clipboard history is off' }
     $p.forget.IsEnabled = $clips.Count -gt 0
@@ -109,6 +162,7 @@ function Show-QuickPanel {
     $panel.Add_Closed({ $script:panel = $null; $script:panelClosed = [DateTime]::UtcNow })
     $script:panel = $panel
     $panel.Show(); $null = $panel.Activate()
+    Start-NoteRead
 
     # Brightness and network take a moment to read, so the panel is up first.
     $panel.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Action]{

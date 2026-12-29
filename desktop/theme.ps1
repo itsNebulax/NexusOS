@@ -37,3 +37,32 @@ function Set-ThemeFiles($t) {
     Update-Wm
     $t
 }
+
+# The NexusOS wallpaper in a theme's own colors: the violet picture's brightness, mapped from the theme's
+# background to its accent. Made once for each pair of colors and kept.
+function New-ThemeWallpaper($accent, $background, $source, $folder) {
+    $path = Join-Path $folder ("$accent-$background".Replace(',', '_') + '.png')
+    if (Test-Path -LiteralPath $path) { return $path }
+    if (-not (Test-Path -LiteralPath $source)) { return '' }
+    Add-Type -AssemblyName System.Drawing
+    $null = New-Item -ItemType Directory -Force $folder
+    $a = @($accent -split ',' | ForEach-Object { [int]$_ / 255 })
+    $b = @($background -split ',' | ForEach-Object { [int]$_ / 255 })
+    $m = New-Object Drawing.Imaging.ColorMatrix
+    $weight = 0.3, 0.6, 0.1
+    foreach ($to in 0..2) {
+        $range = ($a[$to] - $b[$to]) * 1.6
+        foreach ($from in 0..2) { $m."Matrix$from$to" = $weight[$from] * $range }
+        $m."Matrix4$to" = $b[$to] - 0.04 * $range
+    }
+    $picture = [Drawing.Image]::FromFile($source)
+    $out = New-Object Drawing.Bitmap $picture.Width, $picture.Height
+    $g = [Drawing.Graphics]::FromImage($out)
+    $how = New-Object Drawing.Imaging.ImageAttributes
+    $how.SetColorMatrix($m)
+    $g.DrawImage($picture, (New-Object Drawing.Rectangle 0, 0, $out.Width, $out.Height), 0, 0, $picture.Width, $picture.Height, 'Pixel', $how)
+    $g.Dispose(); $picture.Dispose()
+    $out.Save("$path.tmp", [Drawing.Imaging.ImageFormat]::Png); $out.Dispose()
+    Move-Item -LiteralPath "$path.tmp" $path -Force
+    $path
+}

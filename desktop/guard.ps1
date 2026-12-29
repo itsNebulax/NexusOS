@@ -7,6 +7,7 @@ if ([Environment]::Is64BitProcess -and (Test-Path $small)) {
     Start-Process $small -WindowStyle Hidden -ArgumentList (@('-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'RemoteSigned', '-File', ('"' + $PSCommandPath + '"')) + $mode)
     return
 }
+$startClock = [Diagnostics.Stopwatch]::StartNew()
 $cli = 'C:\Program Files\glzr.io\GlazeWM\cli\glazewm.exe'
 $rm = Join-Path $PSScriptRoot '..\rainmeter\Rainmeter.exe'
 $gw = 'C:\Program Files\glzr.io\GlazeWM\glazewm.exe'
@@ -16,10 +17,15 @@ function Get-GlazeIds { Get-CimInstance Win32_Process -Filter "Name='glazewm.exe
 $first = $false
 $mutex = New-Object Threading.Mutex($true, 'NexusOS.Guard', [ref]$first)
 if (-not $first) { return }
+# Rainmeter runs once per user: beside one of your own, NexusOS would get no bar and would close yours on exit.
+if (Get-CimInstance Win32_Process -Filter "Name='Rainmeter.exe'" | Where-Object ExecutablePath -ne ([IO.Path]::GetFullPath($rm))) {
+    $null = (New-Object -ComObject WScript.Shell).Popup('Close your own Rainmeter first, then start NexusOS.', 0, 'NexusOS', 48)
+    return
+}
 if (Get-Process glazewm -ErrorAction SilentlyContinue) {
     # NexusOS's GlazeWM without a guard is shut down and started over; one you started yourself is left alone.
     # Its command line cannot be read, so it is recognised by the process ids noted when it was started.
-    $note = [string](Get-Content $session -ErrorAction SilentlyContinue)
+    $note = "$(Get-Content $session -ErrorAction SilentlyContinue)"
     if (-not (Get-GlazeIds | Where-Object { $note.Split(' ') -contains $_ })) { return }
     & $cli command wm-exit | Out-Null
     Start-Sleep 3
@@ -42,7 +48,12 @@ if (-not ($Lite -or $Balanced) -and (Test-Path $choice)) {
 # Lite mode has no dock, so it keeps the taskbar.
 if (-not $Lite) { & (Join-Path $PSScriptRoot 'taskbar.ps1') }
 Start-Process $gw -ArgumentList 'start', ('--config="' + $config + '"')
-Start-Sleep 5
+# Carry on as soon as the window manager answers on its local socket, instead of after a fixed pause.
+foreach ($try in 1..300) {
+    if ([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() | Where-Object Port -eq 6123) { break }
+    Start-Sleep -Milliseconds 100
+}
+$wmReady = $startClock.ElapsedMilliseconds
 # The window manager is told apart from its short-lived command line calls by its process id: a 32-bit
 # process cannot read the path of a 64-bit one.
 # A slow start, as right after a restart, is waited for.
@@ -57,5 +68,4 @@ function Test-Wm { [bool]($wmIds -and (Get-Process -Id $wmIds -ErrorAction Silen
 if ($Balanced) { . (Join-Path $PSScriptRoot 'balanced.ps1') }
 while (Test-Wm) { Start-Sleep 3 }
 if (Get-Process Rainmeter -ErrorAction SilentlyContinue) { & $rm '!Quit'; . (Join-Path $PSScriptRoot 'core.ps1'); Clear-Positions }
-Get-Process zebar -ErrorAction SilentlyContinue | Stop-Process
 & (Join-Path $PSScriptRoot 'recover.ps1')

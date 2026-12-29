@@ -109,9 +109,9 @@ function Set-SkinPosition($skin, [int]$x, [int]$y) {
 }
 
 # Rainmeter only writes moved positions when it quits, so a running one is asked through its windows.
-function Get-SkinPosition($skin) {
+function Get-SkinPosition($skin, $running = [bool](Get-Process Rainmeter -ErrorAction SilentlyContinue)) {
     $ini = Join-Path $root 'rainmeter\Rainmeter.ini'
-    if (Get-Process Rainmeter -ErrorAction SilentlyContinue) {
+    if ($running) {
         if (-not ('Nexus.Skin' -as [type])) {
             Add-Type -Name Skin -Namespace Nexus -MemberDefinition '[StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; } [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern System.IntPtr FindWindow(string cls, string title); [DllImport("user32.dll")] public static extern bool GetWindowRect(System.IntPtr h, out Rect r);'
         }
@@ -133,7 +133,8 @@ function Get-WidgetSkins {
 }
 function Save-Positions {
     $map = [ordered]@{}
-    foreach ($skin in Get-WidgetSkins) { $at = Get-SkinPosition $skin; if ($at) { $map[$skin] = @($at) } }
+    $running = [bool](Get-Process Rainmeter -ErrorAction SilentlyContinue)
+    foreach ($skin in Get-WidgetSkins) { $at = Get-SkinPosition $skin $running; if ($at) { $map[$skin] = @($at) } }
     if (-not $map.Count) { return }
     $json = ConvertTo-Json $map -Compress
     if ($json -ceq $script:savedPositions) { return }

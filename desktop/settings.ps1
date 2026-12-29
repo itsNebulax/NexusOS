@@ -24,6 +24,10 @@ function Test-NexusSettings($raw) {
     [pscustomobject]@{
         workspaces = [pscustomobject]$spaces; pins = $pins; scale = [pscustomobject]$scale; clipboard = [bool]$raw.clipboard
         clipMinutes = $(if ($clipTimes -contains [int]$raw.clipMinutes) { [int]$raw.clipMinutes } else { 30 }); setup = [bool]$raw.setup
+        saver = $(if ([string]$raw.saver -in 'auto', 'on', 'off') { [string]$raw.saver } else { 'auto' })
+        autoTile = $(if ($null -eq $raw.autoTile) { $true } else { [bool]$raw.autoTile })
+        # Process names whose windows are never tiled. They go into the window manager's rules, so only plain names.
+        float = @($raw.float | ForEach-Object { [string]$_ } | Where-Object { $_ -match '^[A-Za-z0-9 ._-]{1,60}$' } | Select-Object -Unique -First 30)
         auto = [pscustomobject]@{ on = [bool]$raw.auto.on; light = $(if ([string]$raw.auto.light -match '^[A-Za-z0-9 ]{1,40}$') { [string]$raw.auto.light } else { 'Paper' }); dark = $(if ([string]$raw.auto.dark -match '^[A-Za-z0-9 ]{1,40}$') { [string]$raw.auto.dark } else { 'Violet' }) }
     }
 }

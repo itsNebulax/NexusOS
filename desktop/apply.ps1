@@ -29,7 +29,7 @@ if ($Wallpaper -ne 'keep') {
     $saved = Join-Path $PSScriptRoot 'original-wallpaper.txt'
     $current = [string](Get-ItemProperty 'HKCU:\Control Panel\Desktop').WallPaper
     # Never remember one of NexusOS's own pictures as the original.
-    if (-not (Test-Path $saved) -and $current -notlike '*\NexusOS\wallpapers\*') { Set-Content $saved $current }
+    if (-not (Test-Path $saved) -and $current -notlike '*\NexusOS\wallpapers\*') { [IO.File]::WriteAllText($saved, $current) }
     Copy-Item $source.FullName (Join-Path $PSScriptRoot 'zebar\nexus\data\wallpaper.jpg') -Force
     $null = [Nexus.Paper]::SystemParametersInfo(20, 0, $source.FullName, 3)
 }

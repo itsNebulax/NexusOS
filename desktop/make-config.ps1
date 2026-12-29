@@ -10,5 +10,15 @@ if ($Balanced) {
 # shortcut recorder switches to a mode without the normal bindings so the keys reach it.
 $text = $text -replace "(?m)^window_rules:\r?\n", "window_rules:`n  - commands: ['set-floating --centered']`n    match:`n      - window_title: { equals: 'Nexus Hub' }`n      - window_title: { equals: 'NexusOS Setup' }`n  - commands: ['ignore']`n    match:`n      - window_title: { equals: 'NexusOS Menu' }`n"
 $text = $text -replace "(?m)^binding_modes:\r?\n", "binding_modes:`n  - name: 'record'`n    keybindings:`n      - commands: ['wm-disable-binding-mode --name record']`n        bindings: ['alt+ctrl+shift+f12']`n"
+# Workspace 9 does not exist, so its key would only raise an error.
+$text = $text -replace "(?m)^  - commands: \[[^\r\n]*--workspace 9'[^\r\n]*\r?\n    bindings: \[[^\]\r\n]*\]\r?\n", ''
+# Apps the user chose to keep floating (dock menu).
+$root = Join-Path $PSScriptRoot '..'
+. (Join-Path $PSScriptRoot 'settings.ps1')
+$float = @((Get-NexusSettings).float)
+if ($float) {
+    $matches2 = ($float | ForEach-Object { "      - window_process: { equals: '$_' }" }) -join "`n"
+    $text = $text -replace "(?m)^window_rules:\r?\n", "window_rules:`n  - commands: ['set-floating --centered']`n    match:`n$matches2`n"
+}
 # WriteAllText adds no byte order mark; GlazeWM rejects one.
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'glazewm.lite.yaml'), $text)

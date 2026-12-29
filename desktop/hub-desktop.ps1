@@ -41,6 +41,7 @@ function Show-DesktopPage {
     $ui.lightTheme.ItemsSource = $themes; $ui.darkTheme.ItemsSource = $themes
     $ui.autoOn.IsChecked = $s.auto.on; $ui.lightTheme.SelectedItem = $s.auto.light; $ui.darkTheme.SelectedItem = $s.auto.dark
     $ui.clipOn.IsChecked = $s.clipboard
+    $ui.autoTile.IsChecked = $s.autoTile
     $ui.clipTime.ItemsSource = @($clipTimes | ForEach-Object { "$_ minutes" }); $ui.clipTime.SelectedItem = "$($s.clipMinutes) minutes"
     $script:pins = @($s.pins); Show-Pins
     if (-not $ui.pinApp.ItemsSource) { $ui.pinApp.ItemsSource = @(Get-Apps) }
@@ -64,6 +65,7 @@ $ui.saveDesktop.Add_Click({ Try-Do {
     $s.pins = @($script:pins)
     $s.auto.on = [bool]$ui.autoOn.IsChecked; $s.auto.light = [string]$ui.lightTheme.SelectedItem; $s.auto.dark = [string]$ui.darkTheme.SelectedItem
     $s.clipboard = [bool]$ui.clipOn.IsChecked
+    $s.autoTile = [bool]$ui.autoTile.IsChecked
     $s.clipMinutes = [int](([string]$ui.clipTime.SelectedItem) -replace '\D', '')
     Send-Settings $s
     Say 'Saved.'
@@ -89,20 +91,7 @@ $ui.backupLoad.Add_Click({ Try-Do {
     if ($done.skipped) { Say "Restored, except: $($done.skipped -join '; '). Reopen the Hub to see the rest." -Problem } else { Say 'Restored. Reopen the Hub to see it on every page.' }
 } })
 
-# Read from Windows when the page opens, on another thread; nothing is stored.
-$notifyCode = {
-    Add-Type -AssemblyName System.Runtime.WindowsRuntime
-    $null = [Windows.UI.Notifications.Management.UserNotificationListener, Windows.UI.Notifications, ContentType = WindowsRuntime]
-    $null = [Windows.UI.Notifications.UserNotification, Windows.UI.Notifications, ContentType = WindowsRuntime]
-    $asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
-    $operation = [Windows.UI.Notifications.Management.UserNotificationListener]::Current.GetNotificationsAsync([Windows.UI.Notifications.NotificationKinds]::Toast)
-    $task = $asTask.MakeGenericMethod([Collections.Generic.IReadOnlyList[Windows.UI.Notifications.UserNotification]]).Invoke($null, @($operation))
-    if (-not $task.Wait(5000)) { throw 'Windows did not answer.' }
-    foreach ($n in @($task.Result) | Sort-Object CreationTime -Descending | Select-Object -First 30) {
-        $lines = @($n.Notification.Visual.GetBinding('ToastGeneric').GetTextElements() | ForEach-Object Text)
-        [pscustomobject]@{ app = $n.AppInfo.DisplayInfo.DisplayName; time = $n.CreationTime.ToString('ddd HH:mm'); title = [string]$lines[0]; body = ($lines | Select-Object -Skip 1) -join ' ' }
-    }
-}
+. (Join-Path $PSScriptRoot 'notify.ps1')
 $script:reading = $null
 function Show-Notifications {
     if ($script:reading) { return }

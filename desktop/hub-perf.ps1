@@ -5,22 +5,28 @@ $data = [hashtable]::Synchronized(@{ stop = $false; cpu = @(); memory = @(); dis
 $work = {
     param($data, $hubId)
     function Counter($category, $name, $instance) { try { $c = New-Object Diagnostics.PerformanceCounter($category, $name, $instance); $null = $c.NextValue(); $c } catch { } }
-    $cpu = Counter 'Processor' '% Processor Time' '_Total'
-    $disk = Counter 'PhysicalDisk' '% Disk Time' '_Total'
-    $free = New-Object Diagnostics.PerformanceCounter('Memory', 'Available MBytes')
-    $totalMb = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1MB
-    $guard = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object CommandLine -match 'guard\.ps1' | ForEach-Object { [int]$_.ProcessId })
+    # Figures Windows hands over at once; performance counters take seconds to start, so the disk one comes later.
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    Add-Type -Name Times -Namespace Nexus -MemberDefinition '[DllImport("kernel32.dll")] public static extern bool GetSystemTimes(out long idle, out long kernel, out long user);'
+    $pc = New-Object Microsoft.VisualBasic.Devices.ComputerInfo
+    $totalMb = $pc.TotalPhysicalMemory / 1MB
+    $times = $null; $disk = $null
+    # The Hub opened from the desktop runs inside the guard itself.
+    $guard = if ([Environment]::CommandLine -match 'guard\.ps1') { @($hubId) } else { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object CommandLine -match 'guard\.ps1' | ForEach-Object { [int]$_.ProcessId }) }
     $cores = [Environment]::ProcessorCount
     $last = @{}; $when = Get-Date; $bytes = $null; $tick = 0
     function Push($key, $value) { $data[$key] = @(@($data[$key]) + [double]$value | Select-Object -Last 60) }
     while (-not $data.stop) {
-        Start-Sleep -Milliseconds 1000
-        $used = $totalMb - $free.NextValue()
+        Start-Sleep -Milliseconds $(if ($tick) { 1000 } else { 200 })
+        $used = $totalMb - $pc.AvailablePhysicalMemory / 1MB
         $now = 0; foreach ($n in [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) { if ($n.OperationalStatus -eq 'Up' -and $n.NetworkInterfaceType -ne 'Loopback') { $s = $n.GetIPv4Statistics(); $now += $s.BytesReceived + $s.BytesSent } }
         if ($null -ne $bytes) { Push 'network' ([Math]::Max(0.0, [double]($now - $bytes)) / 1KB) }
         $bytes = $now
-        if ($cpu) { Push 'cpu' ($cpu.NextValue()) }
-        if ($disk) { Push 'disk' ([Math]::Min(100.0, [double]$disk.NextValue())) }
+        $idle = [long]0; $kernel = [long]0; $user = [long]0
+        $null = [Nexus.Times]::GetSystemTimes([ref]$idle, [ref]$kernel, [ref]$user)
+        if ($times -and $kernel + $user -gt $times[1]) { Push 'cpu' (100 * (1 - ($idle - $times[0]) / ($kernel + $user - $times[1]))) }
+        $times = $idle, ($kernel + $user)
+        if ($disk) { Push 'disk' ([Math]::Min(100.0, [double]$disk.NextValue())) } elseif ($tick -ge 2) { $disk = Counter 'PhysicalDisk' '% Disk Time' '_Total' }
         Push 'memory' (100 * $used / $totalMb)
         $data.note = 'RAM in use: {0:N1} of {1:N1} GB' -f ($used / 1KB), ($totalMb / 1KB)
         if ($tick++ % 2) { continue }
